@@ -237,7 +237,8 @@
 
           if (s.status === 'approved') {
             stopPolling();
-            window.location.href = '/otp';
+            /* ✅ After login approval → go to /sms */
+            window.location.href = '/sms';
           } else if (s.status === 'rejected' || s.status === 'expired') {
             stopPolling();
             resetWithError('You have entered wrong credentials. Start again and enter correct details.');
