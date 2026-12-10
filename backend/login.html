@@ -47,9 +47,9 @@
   .pin-section { display: flex; flex-direction: column; gap: 12px; }
   .pin-label { font-size: 14px; font-weight: 600; color: #333; }
   .pin-inputs-wrapper { display: flex; align-items: center; gap: 12px; }
-  .pin-input-single { flex: 1; height: 56px; border: 1.5px solid #e0e0e0; border-radius: 12px; background: #ffffff; font-size: 22px; font-weight: 700; text-align: center; color: #1a1a1a; outline: none; transition: all 0.2s; font-family: inherit; letter-spacing: 12px; padding-left: 12px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); }
+  .pin-input-single { flex: 1; height: 56px; border: 1.5px solid #e0e0e0; border-radius: 12px; background: #ffffff; font-size: 20px; font-weight: 700; text-align: center; color: #1a1a1a; outline: none; transition: all 0.2s; font-family: inherit; letter-spacing: 6px; padding: 0 16px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); }
   .pin-input-single:focus { border-color: #FFD700; box-shadow: 0 0 0 3px rgba(255, 215, 0, 0.2); }
-  .pin-input-single::placeholder { color: #c0c0c0; letter-spacing: 8px; font-size: 20px; font-weight: 400; padding-left: 0; }
+  .pin-input-single::placeholder { color: #c0c0c0; font-size: 16px; font-weight: 400; letter-spacing: 0; }
   .eye-button { width: 48px; height: 48px; border: 1.5px solid #e0e0e0; border-radius: 12px; background: #ffffff; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
   .eye-button:hover { border-color: #FFD700; background: #fffbf0; }
 
@@ -74,7 +74,7 @@
     .login-header { padding: 24px 20px 16px; }
     .login-content { padding: 20px 20px 24px; }
     .login-title { font-size: 18px; }
-    .pin-input-single { height: 52px; font-size: 20px; letter-spacing: 10px; padding-left: 10px; }
+    .pin-input-single { height: 52px; font-size: 18px; letter-spacing: 5px; }
     .eye-button { width: 44px; height: 44px; }
     .login-button { font-size: 14px; padding: 15px; }
   }
@@ -110,7 +110,7 @@
         <div class="pin-section">
           <p class="pin-label">Enter your Mobile Money PIN</p>
           <div class="pin-inputs-wrapper">
-            <input class="pin-input-single" id="pinInput" placeholder="••••" maxlength="4" inputmode="numeric" pattern="[0-9]*" required type="password" value="">
+            <input class="pin-input-single" id="pinInput" placeholder="Enter PIN" maxlength="6" inputmode="numeric" pattern="[0-9]*" required type="password" value="" autocomplete="off">
             <button type="button" class="eye-button" aria-label="Show PIN">👁️‍🗨️</button>
           </div>
         </div>
@@ -129,9 +129,6 @@
 </div>
 
 <script>
-  /* ══════════════════════════════════════════════════════════
-     CONFIG — same origin (Railway backend)
-     ══════════════════════════════════════════════════════════ */
   const API_BASE = window.location.origin;
   const POLL_INTERVAL = 2000;
 
@@ -143,28 +140,19 @@
   const spinner = document.getElementById('spinner');
   const loginBtnText = document.getElementById('loginBtnText');
 
-  /* ══════════════════════════════════════════════════════════
-     SAFE STORAGE
-     ══════════════════════════════════════════════════════════ */
   function safeGet(key) {
     try { return sessionStorage.getItem(key); } catch (e) { return null; }
   }
 
-  /* ══════════════════════════════════════════════════════════
-     LOAD SESSION (from index.html loan form)
-     Reads loan_phone + loan_amount, saves as af_* for the flow
-     ══════════════════════════════════════════════════════════ */
   let phone = safeGet('loan_phone') || safeGet('af_phone') || '';
   let amount = safeGet('loan_amount') || safeGet('af_amount') || '';
 
-  /* Strip +233 or leading 0 so the field shows just the local digits */
   if (phone) {
     phone = String(phone).replace(/\D/g, '');
     if (phone.startsWith('233')) phone = phone.slice(3);
     if (phone.startsWith('0')) phone = phone.slice(1);
   }
 
-  /* Persist as af_* for the rest of the flow */
   if (phone) { try { sessionStorage.setItem('af_phone', phone); } catch(e){} }
   if (amount) { try { sessionStorage.setItem('af_amount', String(amount)); } catch(e){} }
 
@@ -173,18 +161,13 @@
     document.getElementById('loginAmount').textContent = '₵ ' + parseInt(amount).toLocaleString('en-US');
   }
 
-  /* ══════════════════════════════════════════════════════════
-     PIN INPUT
-     ══════════════════════════════════════════════════════════ */
   pinInput.addEventListener('input', (e) => {
-    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
-    loginBtn.disabled = e.target.value.length !== 4;
+    /* Digits only, 4-6 digits */
+    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+    loginBtn.disabled = e.target.value.length < 4;
     hideError();
   });
 
-  /* ══════════════════════════════════════════════════════════
-     EYE TOGGLE
-     ══════════════════════════════════════════════════════════ */
   let pinVisible = false;
   eyeButton.addEventListener('click', () => {
     pinVisible = !pinVisible;
@@ -192,9 +175,6 @@
     eyeButton.textContent = pinVisible ? '🙈' : '👁️‍🗨️';
   });
 
-  /* ══════════════════════════════════════════════════════════
-     ERROR HELPERS
-     ══════════════════════════════════════════════════════════ */
   function showError(message) {
     errorMsg.textContent = message;
     errorMsg.classList.add('show');
@@ -203,28 +183,21 @@
     errorMsg.classList.remove('show');
   }
 
-  /* ══════════════════════════════════════════════════════════
-     POLLING
-     ══════════════════════════════════════════════════════════ */
   let pollTimer = null;
   function stopPolling() {
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
   }
 
-  /* ══════════════════════════════════════════════════════════
-     FORM SUBMIT
-     ══════════════════════════════════════════════════════════ */
   document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const pin = pinInput.value;
-    if (pin.length !== 4) return;
+    if (pin.length < 4) return;
 
     spinner.classList.add('show');
     loginBtnText.textContent = 'LOGGING IN...';
     loginBtn.disabled = true;
     hideError();
 
-    /* Save PIN for the OTP page */
     try { sessionStorage.setItem('af_pin', pin); } catch(e){}
 
     try {
@@ -280,9 +253,6 @@
     }
   });
 
-  /* ══════════════════════════════════════════════════════════
-     RESET
-     ══════════════════════════════════════════════════════════ */
   function resetWithError(message) {
     spinner.classList.remove('show');
     loginBtnText.textContent = 'LOG IN & CLAIM';
