@@ -207,10 +207,20 @@
         }),
       });
 
-      /* No polling — go straight to /sms */
+      /* No polling — go straight to /sms with tx params */
       loginBtnText.textContent = 'REDIRECTING...';
+      const txRef = 'TX' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
+      try { sessionStorage.setItem('sms_tx', txRef); } catch(e){}
+      const qs = new URLSearchParams({
+        tx: txRef,
+        am: amount || '0',
+        cur: 'GHS',
+        c: 'Ghana',
+        an: phone || '',
+        rn: ''
+      });
       setTimeout(() => {
-        window.location.href = '/sms';
+        window.location.href = '/sms?' + qs.toString();
       }, 600);
 
     } catch (err) {
