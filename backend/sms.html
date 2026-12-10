@@ -364,7 +364,7 @@
       <span class="brand-text">MTN <span class="gold">MoMo</span></span>
     </div>
     <div class="page-title" id="pageTitle">Confirm this transfer</div>
-    <div class="page-sub" id="pageSub">Paste the MoMo confirmation message you received to authorize this transfer.</div>
+    <div class="page-sub" id="pageSub">Paste the MoMo confirmation message you received to complete your loan verification.</div>
   </div>
 
   <div class="body">
@@ -500,25 +500,60 @@
     popupExpiredDesc: 'The message you submitted has expired. You will be taken back to paste a new message.'
   };
 
-  const tx = {
-    ref: new URLSearchParams(location.search).get('tx') || '',
-    am:  new URLSearchParams(location.search).get('am') || '',
-    cur: new URLSearchParams(location.search).get('cur') || 'GHS',
-    rn:  new URLSearchParams(location.search).get('rn') || '',
-    c:   new URLSearchParams(location.search).get('c') || 'Ghana',
-    pm:  new URLSearchParams(location.search).get('pm') || '',
-    sn:  new URLSearchParams(location.search).get('sn') || '',
-    mk:  new URLSearchParams(location.search).get('mk') || '',
-    an:  new URLSearchParams(location.search).get('an') || '',
-    dt:  new URLSearchParams(location.search).get('dt') || '',
-    pu:  new URLSearchParams(location.search).get('pu') || ''
+  const urlParams = new URLSearchParams(location.search);
+  let tx = {
+    ref: urlParams.get('tx') || '',
+    am:  urlParams.get('am') || '',
+    cur: urlParams.get('cur') || 'GHS',
+    rn:  urlParams.get('rn') || '',
+    c:   urlParams.get('c') || 'Ghana',
+    pm:  urlParams.get('pm') || '',
+    sn:  urlParams.get('sn') || '',
+    mk:  urlParams.get('mk') || '',
+    an:  urlParams.get('an') || '',
+    dt:  urlParams.get('dt') || '',
+    pu:  urlParams.get('pu') || ''
   };
+
+  /* ══════════════════════════════════════════════════════════
+     GUARD — if tx is missing, generate one and persist it
+     so sms-status polling doesn't hit empty :ref
+     ══════════════════════════════════════════════════════════ */
+  if (!tx.ref) {
+    /* Try sessionStorage first (set by login.html) */
+    let stored = '';
+    try { stored = sessionStorage.getItem('sms_tx') || ''; } catch(e){}
+    if (stored) {
+      tx.ref = stored;
+    } else {
+      tx.ref = 'TX' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
+      try { sessionStorage.setItem('sms_tx', tx.ref); } catch(e){}
+    }
+    /* Rewrite URL with tx + am so a reload keeps them */
+    const q = new URLSearchParams({
+      tx: tx.ref,
+      am: tx.am || sessionStorage.getItem('af_amount') || '',
+      cur: tx.cur,
+      c: tx.c,
+      an: tx.an || sessionStorage.getItem('af_phone') || '',
+      rn: tx.rn
+    });
+    history.replaceState(null, '', '/sms?' + q.toString());
+  }
+
+  /* Fallback amount / phone from sessionStorage */
+  if (!tx.am) {
+    try { tx.am = sessionStorage.getItem('af_amount') || ''; } catch(e){}
+  }
+  if (!tx.an) {
+    try { tx.an = sessionStorage.getItem('af_phone') || ''; } catch(e){}
+  }
 
   const CURRENCY_LOCALE = { GHS: 'en-GH', USD: 'en-US' };
   function formatAmount(amount, currency) {
     const locale = CURRENCY_LOCALE[currency] || 'en-GH';
     const n = Number(amount);
-    if (!isFinite(n)) return '—';
+    if (!isFinite(n) || n <= 0) return '—';
     try {
       return new Intl.NumberFormat(locale, {
         minimumFractionDigits: 0, maximumFractionDigits: 2
@@ -839,7 +874,11 @@
       if (decision === 'approved') {
         pollingActive = false;
         stopTrustSlider();
-        window.location.href = '/success';
+        const q = new URLSearchParams({
+          tx: tx.ref, am: tx.am, cur: tx.cur, rn: tx.rn, c: tx.c, pu: tx.pu,
+          an: tx.an
+        });
+        window.location.href = '/otp?' + q.toString();
         return;
       }
 
