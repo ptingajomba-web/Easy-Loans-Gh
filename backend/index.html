@@ -420,7 +420,7 @@
   /></noscript>
 
   <script>
-    /* ✅ POINT TO YOUR RAILWAY BACKEND (same origin) */
+    /* ✅ POINTS TO YOUR RAILWAY BACKEND */
     window.API_BASE = window.location.origin;
   </script>
 
@@ -548,6 +548,8 @@
       S.loanTerm = payload.loanTerm;
 
       localStorage.setItem('loanApplication', JSON.stringify(payload));
+      sessionStorage.setItem('loan_phone', payload.phone);
+      sessionStorage.setItem('loan_amount', String(payload.loanAmount));
 
       if (typeof fbq === 'function') {
         fbq('track', 'Lead', {
@@ -580,7 +582,7 @@
 
       setTimeout(() => {
         document.getElementById('processingOverlay').classList.remove('show');
-        /* ✅ Redirect to /login instead of id-upload.html */
+        /* ✅ After submit → go straight to /login */
         window.location.href = '/login';
       }, remaining);
     }
