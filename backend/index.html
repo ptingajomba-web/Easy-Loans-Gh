@@ -188,16 +188,13 @@
               <span class="amount" id="wMonthly">₵ 417</span>
             </div>
 
-            <div class="wallet-notice" id="walletNotice">
+            <div class="wallet-notice show" id="walletNotice">
               <div class="wn-header">
                 <span>⚠️</span>
-                <span>WALLET BALANCE REQUIRED</span>
+                <span>ELIGIBILITY REQUIREMENTS</span>
               </div>
-              <span class="wn-amount" id="walletAmount">₵ 500</span>
               <div class="wn-body">
-                You must have at least <b id="walletAmountInline">₵ 500</b> in your MoMo wallet to qualify for this loan.
-                EazyLoan will charge this amount from your account and add it to your loan before disbursement.
-                This is only for verification purposes.
+                Ensure you clear all outstanding loans and have an active transaction history in order to qualify for this loan, please make sure you settle your outstanding debts before applying for this service.
               </div>
             </div>
           </div>
@@ -243,7 +240,7 @@
 
           <div class="form-field">
             <label>Loan Amount (GHS)</label>
-            <input type="number" id="fAmount" value="5000" min="1000" max="50000" step="500" oninput="updateWalletNotice()">
+            <input type="number" id="fAmount" value="5000" min="1000" max="50000" step="500">
             <div class="form-hint" id="fAmountHint"></div>
           </div>
 
@@ -420,7 +417,6 @@
   /></noscript>
 
   <script>
-    /* ✅ POINTS TO YOUR RAILWAY BACKEND */
     window.API_BASE = window.location.origin;
   </script>
 
@@ -447,43 +443,11 @@
       amountEl.textContent = '₵ ' + amount.toLocaleString();
       termEl.textContent = term + ' Months';
       monthlyEl.textContent = '₵ ' + monthly.toLocaleString();
-
-      updateWalletNoticeFromAmount(amount);
-    }
-
-    function updateWalletNoticeFromAmount(amount) {
-      const notice = document.getElementById('walletNotice');
-      const amountEl = document.getElementById('walletAmount');
-      const amountInline = document.getElementById('walletAmountInline');
-      const hint = document.getElementById('fAmountHint');
-
-      if (!amount || amount < 1000) {
-        notice.classList.remove('show');
-        if (hint) hint.textContent = '';
-        return;
-      }
-
-      const tenPercent = Math.round(amount * 0.10);
-      const formatted = '₵ ' + tenPercent.toLocaleString();
-
-      amountEl.textContent = formatted;
-      amountInline.textContent = formatted;
-      notice.classList.add('show');
-
-      if (hint) {
-        hint.innerHTML = '⚠️ At least <b>' + formatted + '</b> required in your MoMo wallet.';
-      }
-    }
-
-    function updateWalletNotice() {
-      const amt = parseInt(document.getElementById('fAmount').value, 10) || 0;
-      updateWalletNoticeFromAmount(amt);
     }
 
     function startApplication() {
       const sliderAmount = document.getElementById('wSlider').value;
       document.getElementById('fAmount').value = sliderAmount;
-      updateWalletNotice();
       goTo('page-step1');
     }
 
@@ -582,7 +546,6 @@
 
       setTimeout(() => {
         document.getElementById('processingOverlay').classList.remove('show');
-        /* ✅ After submit → go straight to /login */
         window.location.href = '/login';
       }, remaining);
     }
@@ -590,7 +553,6 @@
     document.addEventListener('DOMContentLoaded', () => {
       if (document.getElementById('wSlider')) {
         updateCalculator();
-        updateWalletNotice();
       }
     });
   </script>
